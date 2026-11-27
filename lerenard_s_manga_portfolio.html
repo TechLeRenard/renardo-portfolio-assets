@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeRenard's One Shot Manga Collection — 2026 Portfolio</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Roboto Font Family -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            300: '#fdba74',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                            900: '#7c2d12',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Hover Shine Animation for Title Buttons */
+        .title-shine-btn {
+            position: relative;
+            overflow: hidden;
+        }
+        .title-shine-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(
+                105deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 237, 213, 0.55) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            transform: skewX(-20deg);
+            transition: none;
+            pointer-events: none;
+        }
+        .title-shine-btn:hover::after {
+            left: 140%;
+            transition: left 0.65s ease-in-out;
+        }
+
+        /* RAW Special Button Hover Label Expansion */
+        .raw-btn .raw-label-expanded {
+            max-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            display: inline-block;
+            vertical-align: bottom;
+            transition: max-width 0.35s ease, opacity 0.25s ease;
+        }
+        .raw-btn:hover .raw-label-expanded,
+        .raw-btn.is-active .raw-label-expanded {
+            max-width: 180px;
+            opacity: 1;
+        }
+
+        /* Hint Downward Fade-Out Animation */
+        @keyframes hintFadeDown {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, 14px);
+            }
+        }
+        .animate-hint-fade-down {
+            animation: hintFadeDown 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Mobile Instruction Banner: Slide Right + Smooth Collapse after 8s */
+        .mobile-tap-banner-wrap {
+            display: grid;
+            grid-template-rows: 1fr;
+            transition: grid-template-rows 0.55s cubic-bezier(0.22, 1, 0.36, 1), margin-top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .mobile-tap-banner-wrap.is-collapsed {
+            grid-template-rows: 0fr;
+            margin-top: 0 !important;
+        }
+        .mobile-tap-banner-inner {
+            overflow: hidden;
+        }
+        .mobile-tap-banner-bar {
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
+        }
+        .mobile-tap-banner-bar.slide-out-right {
+            transform: translateX(110%);
+            opacity: 0;
+        }
+
+        /* Image Anti-Copy & Anti-Save Protection */
+        .protected-artwork {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none; /* Blocks iOS Safari long-press Save Image */
+            -webkit-user-drag: none;
+        }
+    </style>
+</head>
+<body class="bg-[#e5e3e0] text-stone-800 font-sans antialiased selection:bg-brand-200 selection:text-brand-900">
+
+    <!-- Mobile Header Bar (Visible only on smaller screens) -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-orange-100 px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 bg-brand-500"></span>
+            <span class="font-bold text-stone-900 tracking-tight text-sm sm:text-base">LeRenard's One Shot Manga Collection</span>
+        </div>
+        <button id="mobile-menu-btn" aria-label="Toggle Menu" class="p-2 bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path id="menu-icon-open" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                <path id="menu-icon-close" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+    </header>
+
+    <!-- Main Layout Wrapper -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Left Navigation Panel / Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-full sm:w-96 lg:w-96 xl:w-[27rem] bg-white border-r border-stone-300/80 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col h-screen lg:sticky lg:top-0 shadow-xl lg:shadow-none">
+            
+            <!-- Sidebar Header & Portfolio Context -->
+            <div class="p-6 sm:p-7 border-b border-orange-100 bg-gradient-to-b from-brand-50/70 to-white">
+                <div class="flex items-start justify-between gap-2">
+                    <h1 class="text-2xl font-black text-stone-900 tracking-tight leading-snug">
+                        LeRenard's One Shot Manga Collection
+                    </h1>
+                    <!-- Close button for mobile drawer -->
+                    <button id="close-sidebar-btn" class="lg:hidden p-1.5 text-stone-500 hover:text-stone-800 hover:bg-stone-100 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <p class="mt-2.5 text-sm font-medium text-stone-700 leading-relaxed">
+                    These are my selected pages from my one shots made this 2026.
+                </p>
+
+                <!-- Mobile / Narrow View Only: Orange Prompt Bar (Slides right & collapses after 8s) -->
+                <div id="mobile-tap-banner-wrap" class="lg:hidden mobile-tap-banner-wrap mt-3">
+                    <div class="mobile-tap-banner-inner">
+                        <div id="mobile-tap-banner-bar" class="mobile-tap-banner-bar bg-brand-500 text-white px-3 py-2.5 text-xs font-bold tracking-wider uppercase border border-brand-600 shadow-xs">
+                            TAP ON THE 6 TITLES TO VIEW THE SAMPLE PAGES
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Disclaimer Box -->
+                <div class="mt-3 p-3 bg-amber-50/90 border border-amber-200/80 flex items-start space-x-2.5">
+                    <svg class="w-4 h-4 text-brand-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <p class="text-xs text-stone-600 leading-relaxed">
+                        The whole story of the one shots may not be conveyed from the selected pages alone so they may be out of context
+                    </p>
+                </div>
+            </div>
+
+            <!-- Menu Selection of Titles -->
+            <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+                <div class="flex items-center justify-between px-1 mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-stone-400">One-Shot Titles</span>
+                    <span id="title-count" class="text-xs font-medium text-brand-600 bg-brand-50 px-2 py-0.5 border border-brand-200/60">6 Works</span>
+                </div>
+
+                <nav id="title-menu" class="space-y-2.5" aria-label="One-shot manga titles">
+                    <!-- Title items injected dynamically via JS -->
+                </nav>
+
+                <!-- Special RAW Scanned Files Section -->
+                <div class="mt-6 pt-5 border-t border-stone-200">
+                    <div class="flex items-center justify-between px-1 mb-2.5">
+                        <span class="text-xs font-bold uppercase tracking-wider text-stone-400">Archive</span>
+                        <span class="text-[11px] font-medium text-stone-500">Unedited Scans</span>
+                    </div>
+                    <button id="raw-menu-btn" type="button" class="title-shine-btn raw-btn w-full text-left p-4 transition-all duration-200 border flex items-center justify-between bg-stone-900 hover:bg-stone-800 text-white border-stone-900">
+                        <div class="font-black text-sm tracking-wider uppercase flex items-center">
+                            <span>RAW</span>
+                            <span class="raw-label-expanded text-brand-400">&nbsp;SCANNED FILES</span>
+                        </div>
+                        <span id="raw-count-badge" class="shrink-0 text-xs font-bold px-2.5 py-1 bg-stone-800 text-brand-400 border border-stone-700">
+                            8
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer / Reading Direction & Copy Link -->
+            <div class="p-4 sm:p-5 border-t border-stone-200 bg-stone-50 text-xs text-stone-500 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span id="reading-dir-badge" class="px-2 py-1 bg-white border border-stone-200 font-bold text-stone-700">RTL Manga</span>
+                    <span>Click page to zoom</span>
+                </div>
+                <button id="copy-link-btn" class="inline-flex items-center space-x-1.5 text-brand-600 hover:text-brand-700 font-medium px-2.5 py-1.5 hover:bg-brand-50 transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    <span id="copy-link-text">Copy Link</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+        <!-- Main Right Content Area: Empty Flat Warm-Gray Stage -->
+        <main class="flex-1 min-w-0 bg-[#e5e3e0] min-h-screen">
+            <div class="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10 py-8 lg:py-12">
+                
+                <!-- Manga Book Spreads Container -->
+                <section id="pages-container" class="space-y-12">
+                    <!-- Book spreads rendered dynamically via JS -->
+                </section>
+
+                <!-- Pinterest-style Masonry Grid for RAW Scanned Files -->
+                <section id="raw-gallery-container" class="hidden columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
+                    <!-- RAW scanned files injected dynamically via JS -->
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- High-Resolution Lightbox Modal for Manga Page Inspection -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 bg-stone-950/90 backdrop-blur-xs hidden flex-col items-center justify-center p-4 sm:p-6">
+        <!-- Lightbox Top Controls -->
+        <div class="w-full max-w-6xl flex items-center justify-between text-white mb-3 px-2">
+            <div class="flex items-center space-x-3">
+                <span id="lightbox-badge" class="px-2.5 py-1 bg-brand-600 text-xs font-bold">Page 01</span>
+                <span id="lightbox-caption" class="text-sm font-medium text-stone-200 truncate max-w-xs sm:max-w-md">Page inspection</span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button id="lightbox-zoom-btn" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors">
+                    Zoom In (150%)
+                </button>
+                <button id="lightbox-close-btn" class="p-2 bg-white/10 hover:bg-brand-600 text-white transition-colors" aria-label="Close Inspector">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Lightbox Image Viewport -->
+        <div id="lightbox-viewport" class="relative w-full max-w-6xl flex-1 overflow-auto flex items-center justify-center bg-stone-900/60 border border-white/10 p-2 sm:p-4">
+            <img id="lightbox-img" src="" alt="Manga Page Full Inspection" draggable="false" class="protected-artwork max-h-[82vh] w-auto object-contain shadow-2xl transition-transform duration-200 cursor-zoom-in">
+        </div>
+
+        <!-- Lightbox Bottom Navigation -->
+        <div class="w-full max-w-6xl flex items-center justify-between mt-3 px-2 text-stone-300 text-xs">
+            <button id="lightbox-prev" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-medium transition-colors">
+                ← Prev Available Page
+            </button>
+            <span>Use Left / Right arrow keys to navigate • ESC to close</span>
+            <button id="lightbox-next" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-medium transition-colors">
+                Next Available Page →
+            </button>
+        </div>
+    </div>
+
+    <!-- Full-Screen Overlay for RAW Scanned Files (Click/Tap anywhere to exit) -->
+    <div id="raw-overlay-modal" class="fixed inset-0 z-50 bg-stone-950/95 hidden items-center justify-center p-2 sm:p-4 cursor-zoom-out select-none">
+        <img id="raw-overlay-img" src="" alt="RAW Scanned File Full View" draggable="false" class="protected-artwork max-w-full max-h-full w-auto h-auto object-contain shadow-2xl">
+        <!-- Auto-fading 3-second instruction banner -->
+        <div id="raw-overlay-hint" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-stone-900/95 text-white border border-brand-500/70 px-5 py-3 text-xs sm:text-sm font-medium tracking-wide shadow-xl pointer-events-none">
+            Click / Tap again to exit the image view in
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (No alert() used) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-stone-900 text-white px-4 py-3 shadow-lg border border-brand-500/40 flex items-center space-x-2.5 text-sm font-medium">
+        <span class="w-2 h-2 bg-brand-500"></span>
+        <span id="toast-message">Portfolio link copied to clipboard</span>
+    </div>
+
+    <script>
+        const GITHUB_BASE_URL = "https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/";
+
+        /**
+         * Portfolio Data: LeRenard's 2026 One-Shot Manga Collection
+         */
+        const mangaCollection = [
+            {
+                id: "its-a-sin",
+                title: "It's A Sin",
+                genre: "Action",
+                awarded: false,
+                awardText: null,
+                direction: "RTL",
+                logline: "A infamous wolf in prison is determined to go out of the bars to see the love of his life.",
+                files: [
+                    "ItsASin page_002.jpg",
+                    "ItsASin page_006.jpg",
+                    "ItsASin page_007.jpg",
+                    "ItsASin page_008.jpg",
+                    "ItsASin page_009.jpg",
+                    "ItsASin page_010.jpg",
+                    "ItsASin page_011.jpg",
+                    "ItsASin page_014.jpg",
+                    "ItsASin page_015.jpg"
+                ]
+            },
+            {
+                id: "special-delivery",
+                title: "It will always be a special delivery...",
+                genre: "Slice of Life",
+                awarded: false,
+                awardText: null,
+                direction: "RTL",
+                logline: "A parrot reminisce his 80s mail-man life delivering letters 'flying' across the archipelago.",
+                files: [
+                    "Itwillalwaysbeaspecialdelivery page-01.jpg",
+                    "Itwillalwaysbeaspecialdelivery page-06.jpg",
+                    "Itwillalwaysbeaspecialdelivery page-10.jpg",
+                    "Itwillalwaysbeaspecialdelivery page-11.jpg"
+                ]
+            },
+            {
+                id: "resignation-letter",
+                title: "Resignation Letter",
+                genre: "Slice of Life",
+                awarded: false,
+                awardText: null,
+                direction: "RTL",
+                logline: "A salary wolf stands up from his office chair to finally submit his resignation letter to see his family.",
+                files: [
+                    "ResignationLetter page-02.jpg",
+                    "ResignationLetter page-05.jpg",
+                    "ResignationLetter page-06.jpg",
+                    "ResignationLetter page-07.jpg",
+                    "ResignationLetter page-08.jpg",
+                    "ResignationLetter page-09.jpg",
+                    "ResignationLetter page-16.jpg",
+                    "ResignationLetter page-17.jpg"
+                ]
+            },
+            {
+                id: "sandali",
+                title: "Sandali (Wait for me)",
+                genre: "Drama, Action",
+                awarded: true,
+                awardText: "Top 8 Young Creatives Challenge National Awardee",
+                direction: "LTR",
+                logline: "A nurse tabby cat survives financially by doing illegal things in the night while taking care his terminally ill father.",
+                files: [
+                    "Sandali _page08.jpg",
+                    "Sandali _page16.jpg",
+                    "Sandali _page17.jpg",
+                    "Sandali _page18.jpg",
+                    "Sandali _page19.jpg",
+                    "Sandali _page24.jpg",
+                    "Sandali _page25.jpg"
+                ]
+            },
+            {
+                id: "the-jackal",
+                title: "The Jackal Who Hates His Job",
+                genre: "Crime, Mystery",
+                awarded: true,
+                awardText: "Finalist World Kadokawa Manga Contest - Wordless Category",
+                direction: "RTL",
+                logline: "A detective jackal must find the killer to find justice by the name of law... and by the name of the Gods",
+                files: [
+                    "TheJackalWhoHatesHisJob page-01.jpg",
+                    "TheJackalWhoHatesHisJob page-07.jpg",
+                    "TheJackalWhoHatesHisJob page-08.jpg",
+                    "TheJackalWhoHatesHisJob page-09.jpg",
+                    "TheJackalWhoHatesHisJob page-12.jpg",
+                    "TheJackalWhoHatesHisJob page-18.jpg",
+                    "TheJackalWhoHatesHisJob page-19.jpg",
+                    "TheJackalWhoHatesHisJob page-22.jpg",
+                    "TheJackalWhoHatesHisJob page-23.jpg",
+                    "TheJackalWhoHatesHisJob page-34.jpg",
+                    "TheJackalWhoHatesHisJob page-40.jpg",
+                    "TheJackalWhoHatesHisJob page-41.jpg",
+                    "TheJackalWhoHatesHisJob page-57.jpg",
+                    "TheJackalWhoHatesHisJob page-58.jpg",
+                    "TheJackalWhoHatesHisJob page-59.jpg",
+                    "TheJackalWhoHatesHisJob page-60.jpg"
+                ]
+            },
+            {
+                id: "fistbump",
+                title: "Fistbump",
+                genre: "Sports, Drama",
+                awarded: false,
+                awardText: null,
+                direction: "RTL",
+                logline: "After the death of his father, the fox becomes eager to win the ski cross competition alone.",
+                files: [
+                    "Fistbump 01.jpg",
+                    "Fistbump 02.jpg",
+                    "Fistbump 03.jpg",
+                    "Fistbump 10.jpg",
+                    "Fistbump 11.jpg",
+                    "Fistbump 12.jpg",
+                    "Fistbump 13.jpg"
+                ]
+            }
+        ];
+
+        // RAW Scanned Files (RAW 1.jpg to RAW 8.jpg)
+        // Note: RAW 1.jpg uses double space in GitHub URL as specified; RAW 4 and RAW 7 are .png files
+        const rawScannedFiles = [
+            { label: "RAW 01", filename: "RAW  1.jpg", imageUrl: GITHUB_BASE_URL + "RAW%20%201.jpg" },
+            { label: "RAW 02", filename: "RAW 2.jpg", imageUrl: GITHUB_BASE_URL + "RAW%202.jpg" },
+            { label: "RAW 03", filename: "RAW 3.jpg", imageUrl: GITHUB_BASE_URL + "RAW%203.jpg" },
+            { label: "RAW 04", filename: "RAW 4.png", imageUrl: GITHUB_BASE_URL + "RAW%204.png" },
+            { label: "RAW 05", filename: "RAW 5.jpg", imageUrl: GITHUB_BASE_URL + "RAW%205.jpg" },
+            { label: "RAW 06", filename: "RAW 6.jpg", imageUrl: GITHUB_BASE_URL + "RAW%206.jpg" },
+            { label: "RAW 07", filename: "RAW 7.png", imageUrl: GITHUB_BASE_URL + "RAW%207.png" },
+            { label: "RAW 08", filename: "RAW 8.jpg", imageUrl: GITHUB_BASE_URL + "RAW%208.jpg" }
+        ];
+
+        // Parse page numbers from filenames and construct structured page objects
+        mangaCollection.forEach(work => {
+            work.pages = work.files.map(filename => {
+                const match = filename.match(/(\d+)\.jpg$/i);
+                const pageNum = match ? parseInt(match[1], 10) : 0;
+                return {
+                    pageNumber: pageNum,
+                    formattedNumber: String(pageNum).padStart(2, '0'),
+                    filename: filename,
+                    imageUrl: GITHUB_BASE_URL + encodeURIComponent(filename)
+                };
+            }).sort((a, b) => a.pageNumber - b.pageNumber);
+        });
+
+        // Application State
+        let currentMode = 'manga'; // 'manga' | 'raw'
+        let currentWorkIndex = 0;
+        let lightboxPageIndex = 0;
+        let isLightboxZoomed = false;
+        let rawHintTimeout = null;
+
+        // DOM Elements
+        const titleMenuEl = document.getElementById('title-menu');
+        const titleCountEl = document.getElementById('title-count');
+        const rawMenuBtn = document.getElementById('raw-menu-btn');
+        const readingDirBadgeEl = document.getElementById('reading-dir-badge');
+        const pagesContainerEl = document.getElementById('pages-container');
+        const rawGalleryContainerEl = document.getElementById('raw-gallery-container');
+
+        // Mobile Drawer Elements
+        const sidebarEl = document.getElementById('sidebar');
+        const sidebarBackdropEl = document.getElementById('sidebar-backdrop');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+        // Manga Lightbox Elements
+        const lightboxModal = document.getElementById('lightbox-modal');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxBadge = document.getElementById('lightbox-badge');
+        const lightboxCaption = document.getElementById('lightbox-caption');
+        const lightboxCloseBtn = document.getElementById('lightbox-close-btn');
+        const lightboxZoomBtn = document.getElementById('lightbox-zoom-btn');
+        const lightboxPrevBtn = document.getElementById('lightbox-prev');
+        const lightboxNextBtn = document.getElementById('lightbox-next');
+
+        // RAW Full-Screen Overlay Elements
+        const rawOverlayModal = document.getElementById('raw-overlay-modal');
+        const rawOverlayImg = document.getElementById('raw-overlay-img');
+        const rawOverlayHint = document.getElementById('raw-overlay-hint');
+
+        // Initialize Portfolio
+        function init() {
+            titleCountEl.textContent = `${mangaCollection.length} Works`;
+            
+            // Check URL hash for direct title or RAW linking
+            const hashId = window.location.hash.replace('#', '');
+            if (hashId === 'raw-scans') {
+                currentMode = 'raw';
+            } else if (hashId) {
+                const foundIdx = mangaCollection.findIndex(item => item.id === hashId);
+                if (foundIdx !== -1) {
+                    currentMode = 'manga';
+                    currentWorkIndex = foundIdx;
+                }
+            }
+
+            renderMenu();
+            if (currentMode === 'raw') {
+                renderRawGallery();
+            } else {
+                renderSelectedWork();
+            }
+            setupEventListeners();
+
+            // On smartphone / narrow view (< 1024px), show the title menu first unless a specific work hash was opened
+            if (window.innerWidth < 1024 && !hashId) {
+                openMobileSidebar();
+            }
+
+            // Trigger 8-second slide-right & smooth upward collapse for the mobile instruction bar
+            scheduleMobileBannerDismiss();
+        }
+
+        // Slide mobile instruction bar to the right after 8 seconds, then smoothly collapse space
+        function scheduleMobileBannerDismiss() {
+            const bannerWrap = document.getElementById('mobile-tap-banner-wrap');
+            const bannerBar = document.getElementById('mobile-tap-banner-bar');
+            if (!bannerWrap || !bannerBar) return;
+
+            setTimeout(() => {
+                bannerBar.classList.add('slide-out-right');
+                setTimeout(() => {
+                    bannerWrap.classList.add('is-collapsed');
+                }, 420);
+            }, 8000);
+        }
+
+        // Render Left Panel Title Menu with Hover Shine & Accordion Logline Expansion
+        function renderMenu() {
+            titleMenuEl.innerHTML = '';
+
+            // Update RAW button active styling
+            if (currentMode === 'raw') {
+                rawMenuBtn.classList.add('is-active', 'bg-brand-600', 'border-brand-700');
+                rawMenuBtn.classList.remove('bg-stone-900', 'border-stone-900');
+            } else {
+                rawMenuBtn.classList.remove('is-active', 'bg-brand-600', 'border-brand-700');
+                rawMenuBtn.classList.add('bg-stone-900', 'border-stone-900');
+            }
+
+            mangaCollection.forEach((work, index) => {
+                const isActive = currentMode === 'manga' && index === currentWorkIndex;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `title-shine-btn w-full text-left p-4 transition-all duration-200 border block ${
+                    isActive 
+                        ? 'bg-brand-500 text-white border-brand-600 shadow-md' 
+                        : 'bg-white hover:bg-brand-50/70 text-stone-800 border-stone-200/90 hover:border-brand-300'
+                }`;
+
+                const starHtml = work.awarded 
+                    ? `<span class="inline-flex items-center justify-center ml-1.5 text-sm ${isActive ? 'text-amber-200' : 'text-brand-500'}" title="Awarded / Finalist">★</span>` 
+                    : '';
+
+                const awardBadgeHtml = (isActive && work.awardText)
+                    ? `<div class="mt-2.5 px-2.5 py-1.5 bg-brand-600/90 border border-brand-400/50 text-[11px] font-bold text-amber-100 leading-snug flex items-start space-x-1.5">
+                           <span class="shrink-0">★</span>
+                           <span>${work.awardText}</span>
+                       </div>`
+                    : '';
+
+                const expandedLoglineHtml = isActive
+                    ? `<div class="mt-3 pt-3 border-t border-brand-400/50 text-xs text-brand-50 leading-relaxed font-normal">
+                           ${awardBadgeHtml ? awardBadgeHtml + '<div class="mt-2">' + work.logline + '</div>' : work.logline}
+                       </div>`
+                    : '';
+
+                button.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm sm:text-[15px] leading-snug ${isActive ? 'text-white' : 'text-stone-900'}">
+                                ${work.title}${starHtml}
+                            </div>
+                            <div class="mt-1 text-xs font-medium ${isActive ? 'text-brand-100' : 'text-stone-500'}">
+                                ${work.genre}
+                            </div>
+                        </div>
+                        <span class="shrink-0 text-xs font-bold px-2.5 py-1 ${
+                            isActive 
+                                ? 'bg-brand-600 text-white border border-brand-400/40' 
+                                : 'bg-stone-100 text-stone-700 border border-stone-200/70'
+                        }" title="${work.pages.length} available sample pages">
+                            ${work.pages.length}
+                        </span>
+                    </div>
+                    ${expandedLoglineHtml}
+                `;
+
+                button.addEventListener('click', () => {
+                    selectWork(index);
+                    closeMobileSidebar();
+                });
+
+                titleMenuEl.appendChild(button);
+            });
+        }
+
+        // Select a One-Shot Title
+        function selectWork(index) {
+            if (index < 0 || index >= mangaCollection.length) return;
+            currentMode = 'manga';
+            currentWorkIndex = index;
+            window.history.replaceState(null, '', `#${mangaCollection[index].id}`);
+            renderMenu();
+            renderSelectedWork();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Select RAW Scanned Files Mode
+        function selectRawMode() {
+            currentMode = 'raw';
+            window.history.replaceState(null, '', '#raw-scans');
+            renderMenu();
+            renderRawGallery();
+            closeMobileSidebar();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Render Pinterest-Style Masonry Gallery for RAW Scanned Files
+        function renderRawGallery() {
+            pagesContainerEl.classList.add('hidden');
+            rawGalleryContainerEl.classList.remove('hidden');
+            readingDirBadgeEl.textContent = 'RAW Masonry';
+
+            rawGalleryContainerEl.innerHTML = '';
+
+            rawScannedFiles.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'break-inside-avoid mb-5 bg-white border border-stone-300 shadow-sm hover:shadow-md transition-shadow cursor-zoom-in group overflow-hidden';
+                card.innerHTML = `
+                    <div class="relative w-full bg-white overflow-hidden">
+                        <img 
+                            src="${item.imageUrl}" 
+                            alt="${item.label}" 
+                            loading="lazy"
+                            draggable="false"
+                            onerror="this.onerror=null; this.src='https://placehold.co/800x1100/fff7ed/9a3412?text=${encodeURIComponent(item.label)}%0AUnavailable';"
+                            class="protected-artwork w-full h-auto block object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+                        >
+                        <!-- Transparent shield to deter direct image right-click/drag -->
+                        <div class="absolute inset-0 z-10" aria-hidden="true"></div>
+                    </div>
+                    <div class="px-3 py-2 bg-stone-50 border-t border-stone-200 flex items-center justify-between text-[11px] font-bold text-stone-600">
+                        <span>${item.label}</span>
+                        <span class="text-brand-600 opacity-0 group-hover:opacity-100 transition-opacity">View Full</span>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => openRawOverlay(item));
+                rawGalleryContainerEl.appendChild(card);
+            });
+        }
+
+        // Open Full-Screen RAW Overlay with 3-Second Downward Fade-Out Hint
+        function openRawOverlay(item) {
+            rawOverlayImg.src = item.imageUrl;
+            rawOverlayImg.alt = item.label;
+
+            // Restart 3-second downward fade animation on hint banner
+            rawOverlayHint.classList.remove('animate-hint-fade-down', 'hidden');
+            void rawOverlayHint.offsetWidth; // Force reflow
+            rawOverlayHint.classList.add('animate-hint-fade-down');
+
+            if (rawHintTimeout) clearTimeout(rawHintTimeout);
+            rawHintTimeout = setTimeout(() => {
+                rawOverlayHint.classList.add('hidden');
+            }, 3000);
+
+            rawOverlayModal.classList.remove('hidden');
+            rawOverlayModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Close Full-Screen RAW Overlay
+        function closeRawOverlay() {
+            if (rawHintTimeout) clearTimeout(rawHintTimeout);
+            rawOverlayModal.classList.add('hidden');
+            rawOverlayModal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        /**
+         * Build Book Spreads based on reading direction and page numbers
+         */
+        function buildBookSpreads(work) {
+            const pageMap = new Map();
+            work.pages.forEach((p, idx) => {
+                pageMap.set(p.pageNumber, { ...p, flatIndex: idx });
+            });
+
+            const maxPageNum = Math.max(...work.pages.map(p => p.pageNumber));
+            const spreads = [];
+
+            for (let evenNum = 0; evenNum <= maxPageNum; evenNum += 2) {
+                const oddNum = evenNum + 1;
+                const evenPage = evenNum >= 1 ? (pageMap.get(evenNum) || null) : null;
+                const oddPage = pageMap.get(oddNum) || null;
+
+                if (!evenPage && !oddPage) continue;
+
+                if (work.direction === 'RTL') {
+                    spreads.push({
+                        leftPage: oddPage,
+                        rightPage: evenPage,
+                        leftExpectedNum: oddNum,
+                        rightExpectedNum: evenNum >= 1 ? evenNum : null
+                    });
+                } else {
+                    spreads.push({
+                        leftPage: evenPage,
+                        rightPage: oddPage,
+                        leftExpectedNum: evenNum >= 1 ? evenNum : null,
+                        rightExpectedNum: oddNum
+                    });
+                }
+            }
+
+            return spreads;
+        }
+
+        // Render Single Slot (Either an Actual Manga Page or Blank Flat Gray Slot)
+        function createSpreadSlotHtml(pageObj, expectedNum, side, workTitle) {
+            if (pageObj) {
+                return `
+                    <div class="relative bg-white group cursor-zoom-in flex flex-col justify-between border-stone-300 ${side === 'left' ? 'md:border-r' : ''}" data-flat-idx="${pageObj.flatIndex}">
+                        <div class="relative w-full overflow-hidden bg-white">
+                            <img 
+                                src="${pageObj.imageUrl}" 
+                                alt="${workTitle} - Page ${pageObj.formattedNumber}" 
+                                loading="lazy"
+                                draggable="false"
+                                onerror="this.onerror=null; this.src='https://placehold.co/900x1280/fff7ed/9a3412?text=Page+${pageObj.formattedNumber}%0AImage+Unavailable';"
+                                class="protected-artwork w-full h-auto block object-contain transition-transform duration-200 group-hover:scale-[1.005]"
+                            >
+                            <!-- Transparent shield to deter direct image right-click/drag -->
+                            <div class="absolute inset-0 z-10" aria-hidden="true"></div>
+                        </div>
+                        <div class="px-3 py-1.5 bg-stone-50 border-t border-stone-200 flex items-center justify-between text-[11px] font-medium text-stone-500">
+                            <span>Page ${pageObj.formattedNumber}</span>
+                            <span class="text-brand-600 opacity-0 group-hover:opacity-100 transition-opacity font-bold">Inspect</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const labelText = expectedNum ? `Page ${String(expectedNum).padStart(2, '0')} (Not in sample)` : '';
+                return `
+                    <div class="hidden md:flex flex-col items-center justify-center bg-[#dcd9d5] min-h-[420px] lg:min-h-[540px] select-none ${side === 'left' ? 'border-r border-stone-300/70' : ''}">
+                        <span class="text-xs font-medium text-stone-400/80 tracking-wide">${labelText}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Render Main Right View as Book Spreads
+        function renderSelectedWork() {
+            rawGalleryContainerEl.classList.add('hidden');
+            pagesContainerEl.classList.remove('hidden');
+
+            const work = mangaCollection[currentWorkIndex];
+
+            readingDirBadgeEl.textContent = work.direction === 'RTL' ? 'Right → Left (Manga)' : 'Left → Right (Sandali)';
+
+            const spreads = buildBookSpreads(work);
+            pagesContainerEl.innerHTML = '';
+
+            spreads.forEach(spread => {
+                const spreadWrapper = document.createElement('div');
+                spreadWrapper.className = 'grid grid-cols-1 md:grid-cols-2 shadow-lg overflow-hidden border border-stone-300/90 bg-[#dcd9d5]';
+
+                const leftHtml = createSpreadSlotHtml(spread.leftPage, spread.leftExpectedNum, 'left', work.title);
+                const rightHtml = createSpreadSlotHtml(spread.rightPage, spread.rightExpectedNum, 'right', work.title);
+
+                spreadWrapper.innerHTML = leftHtml + rightHtml;
+
+                const pageSlots = spreadWrapper.querySelectorAll('[data-flat-idx]');
+                pageSlots.forEach(slot => {
+                    const flatIdx = parseInt(slot.getAttribute('data-flat-idx'), 10);
+                    slot.addEventListener('click', () => openLightbox(flatIdx));
+                });
+
+                pagesContainerEl.appendChild(spreadWrapper);
+            });
+        }
+
+        // Manga Lightbox Controls
+        function openLightbox(pageIdx) {
+            lightboxPageIndex = pageIdx;
+            isLightboxZoomed = false;
+            updateLightboxContent();
+            lightboxModal.classList.remove('hidden');
+            lightboxModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            lightboxModal.classList.add('hidden');
+            lightboxModal.classList.remove('flex');
+            document.body.style.overflow = '';
+            isLightboxZoomed = false;
+        }
+
+        function updateLightboxContent() {
+            const work = mangaCollection[currentWorkIndex];
+            const page = work.pages[lightboxPageIndex];
+            
+            lightboxBadge.textContent = `${work.title} • Page ${page.formattedNumber}`;
+            lightboxCaption.textContent = page.filename;
+            lightboxImg.src = page.imageUrl;
+
+            isLightboxZoomed = false;
+            lightboxImg.classList.remove('w-[130%]', 'max-w-none', 'cursor-zoom-out', 'max-h-none');
+            lightboxImg.classList.add('max-h-[82vh]', 'cursor-zoom-in');
+            lightboxZoomBtn.textContent = 'Zoom In (150%)';
+
+            lightboxPrevBtn.disabled = lightboxPageIndex === 0;
+            lightboxPrevBtn.style.opacity = lightboxPageIndex === 0 ? '0.4' : '1';
+            lightboxNextBtn.disabled = lightboxPageIndex === work.pages.length - 1;
+            lightboxNextBtn.style.opacity = lightboxPageIndex === work.pages.length - 1 ? '0.4' : '1';
+        }
+
+        function toggleLightboxZoom() {
+            isLightboxZoomed = !isLightboxZoomed;
+            if (isLightboxZoomed) {
+                lightboxImg.classList.remove('max-h-[82vh]', 'cursor-zoom-in');
+                lightboxImg.classList.add('max-h-none', 'w-[130%]', 'max-w-none', 'cursor-zoom-out');
+                lightboxZoomBtn.textContent = 'Fit to Screen';
+            } else {
+                lightboxImg.classList.remove('max-h-none', 'w-[130%]', 'max-w-none', 'cursor-zoom-out');
+                lightboxImg.classList.add('max-h-[82vh]', 'cursor-zoom-in');
+                lightboxZoomBtn.textContent = 'Zoom In (150%)';
+            }
+        }
+
+        // Mobile Drawer Helpers
+        function openMobileSidebar() {
+            sidebarEl.classList.remove('-translate-x-full');
+            sidebarBackdropEl.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileSidebar() {
+            sidebarEl.classList.add('-translate-x-full');
+            sidebarBackdropEl.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Toast Notification Helper (Safe alternative to alert())
+        function showToast(message) {
+            const toast = document.getElementById('toast-notification');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // Event Listeners
+        function setupEventListeners() {
+            mobileMenuBtn.addEventListener('click', openMobileSidebar);
+            closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+            sidebarBackdropEl.addEventListener('click', closeMobileSidebar);
+
+            // RAW Scanned Files Menu Trigger
+            rawMenuBtn.addEventListener('click', selectRawMode);
+
+            // Click / Tap anywhere on RAW Overlay to exit
+            rawOverlayModal.addEventListener('click', closeRawOverlay);
+
+            // Manga Lightbox Events
+            lightboxCloseBtn.addEventListener('click', closeLightbox);
+            lightboxZoomBtn.addEventListener('click', toggleLightboxZoom);
+            lightboxImg.addEventListener('click', toggleLightboxZoom);
+
+            lightboxPrevBtn.addEventListener('click', () => {
+                if (lightboxPageIndex > 0) {
+                    lightboxPageIndex--;
+                    updateLightboxContent();
+                }
+            });
+
+            lightboxNextBtn.addEventListener('click', () => {
+                const maxPages = mangaCollection[currentWorkIndex].pages.length;
+                if (lightboxPageIndex < maxPages - 1) {
+                    lightboxPageIndex++;
+                    updateLightboxContent();
+                }
+            });
+
+            // Keyboard Shortcuts for Modals
+            document.addEventListener('keydown', (e) => {
+                if (!rawOverlayModal.classList.contains('hidden')) {
+                    if (e.key === 'Escape') closeRawOverlay();
+                    return;
+                }
+                if (lightboxModal.classList.contains('hidden')) return;
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowLeft' && lightboxPageIndex > 0) {
+                    lightboxPageIndex--;
+                    updateLightboxContent();
+                }
+                if (e.key === 'ArrowRight' && lightboxPageIndex < mangaCollection[currentWorkIndex].pages.length - 1) {
+                    lightboxPageIndex++;
+                    updateLightboxContent();
+                }
+            });
+
+            // Copy Direct Link to Clipboard (iFrame safe)
+            document.getElementById('copy-link-btn').addEventListener('click', () => {
+                const tempInput = document.createElement('input');
+                tempInput.value = window.location.href;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Direct link copied to clipboard!');
+                } catch (err) {
+                    showToast('Unable to copy link');
+                }
+                document.body.removeChild(tempInput);
+            });
+
+            // Anti-Copy & Anti-Save Protections (Context menu, image drag, Ctrl/Cmd+S)
+            document.addEventListener('contextmenu', (e) => {
+                if (
+                    e.target.tagName === 'IMG' ||
+                    e.target.closest('#pages-container') ||
+                    e.target.closest('#raw-gallery-container') ||
+                    e.target.closest('#lightbox-modal') ||
+                    e.target.closest('#raw-overlay-modal')
+                ) {
+                    e.preventDefault();
+                    showToast('Artwork saving and copying are disabled.');
+                }
+            });
+
+            document.addEventListener('dragstart', (e) => {
+                if (e.target.tagName === 'IMG') {
+                    e.preventDefault();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    showToast('Page saving is disabled.');
+                }
+            });
+        }
+
+        // Start Application
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
