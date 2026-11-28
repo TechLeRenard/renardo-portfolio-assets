@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renardo — Art Gallery</title>
+
+  <!-- Google Fonts: Roboto (Regular to Black 900) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Custom Tailwind Configuration for Renardo Orange Palette -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            portfolio: {
+              orange: '#FF5722',
+              orangeDark: '#E64A19',
+              black: '#0D0D0F',
+              charcoal: '#27272A',
+              gray: '#8E8E93',
+            },
+          },
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Smooth Fade-In / Fade-Out Accordion, Masonry & Lightbox Styles -->
+  <style>
+    .accordion-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition:
+        grid-template-rows 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.25s ease,
+        transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .accordion-panel.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .accordion-inner {
+      overflow: hidden;
+    }
+
+    @keyframes masonryCardIn {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .masonry-card {
+      break-inside: avoid;
+      animation: masonryCardIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .masonry-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .masonry-card.is-selected {
+      border-color: #FF5722;
+      box-shadow: 0 0 0 2px #FF5722, 0 18px 35px -10px rgba(255, 87, 34, 0.35);
+    }
+
+    /* Mobile-only (< 768px): Match card height to natural image aspect ratio so full artwork shows uncropped */
+    @media (max-width: 767px) {
+      .masonry-card[data-has-natural-ratio="true"] {
+        height: auto !important;
+      }
+    }
+
+    /* Slide-Fade Entry & Exit for Artwork Overlays */
+    .card-overlay-top {
+      opacity: 0;
+      transform: translateY(-12px);
+      pointer-events: none;
+      transition:
+        opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .card-overlay-bottom {
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition:
+        opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .masonry-card:hover .card-overlay-top,
+    .masonry-card:hover .card-overlay-bottom,
+    body.menu-hover-active .masonry-card .card-overlay-top,
+    body.menu-hover-active .masonry-card .card-overlay-bottom {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Full-Artwork Lightbox (0.5s Fade-In / Fade-Out) */
+    #artwork-lightbox {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    #artwork-lightbox.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #artwork-lightbox-stage {
+      transform: scale(0.96);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #artwork-lightbox.is-visible #artwork-lightbox-stage {
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body class="bg-portfolio-black text-white font-sans antialiased m-0 p-0 overflow-x-hidden selection:bg-portfolio-orange selection:text-white">
+
+  <main class="w-full min-h-screen flex flex-col md:flex-row">
+
+    <!-- LEFT SIDE PANE: Menu Area (17% Width on Desktop) -->
+    <aside
+      id="gallery-menu-pane"
+      aria-label="Gallery Menu Pane"
+      class="w-full md:w-[17%] min-h-[240px] md:min-h-screen bg-portfolio-charcoal border-b-2 md:border-b-0 md:border-r-2 border-portfolio-orange shrink-0 p-5 sm:p-6 flex flex-col gap-6"
+    >
+      <button
+        type="button"
+        id="show-all-btn"
+        class="w-full text-left px-3 py-2 text-xs font-bold uppercase tracking-widest bg-portfolio-orange text-white border-l-2 border-white transition-colors duration-150 cursor-pointer"
+      >
+        All Artworks (56)
+      </button>
+
+      <!-- Collection Group: Art Furro -->
+      <div class="collection-group flex flex-col" data-collection-id="col-1" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>Art Furro</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              Latest artworks that combines Art Noveau and my retro-furryism!
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="Art Furro Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="col-1-sub-1"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Saan Ka Pupunta? (Where are you going?)
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwyz0rnz-25z0"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Mga Hayop sa Batangas (The Animals in Batangas)
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuker5-4i2k"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - ANIMAL-WAL Portraits
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzxlplj-w0iz"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Ang Kambing at ang Daga
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: Pinoy Retro Furryism: Baybayin -->
+      <div class="collection-group flex flex-col" data-collection-id="col-2" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>Pinoy Retro Furryism: Baybayin</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              Baybayin is the ancient Philippine scripture. I turned them futuristic by making it Bauhaus font style. In Tagalog, 1) Tabihan mo ako, magbasa tayo! 2)
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="Pinoy Retro Furryism: Baybayin Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="col-2-sub-1"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Lie with me, let&#39;s read some books!
+              </button>
+              <button
+                type="button"
+                data-sub-id="col-2-sub-2"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - It wins the heart, when a music hits my voice!
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwyzcb8c-wz4j"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - A voyage to another planet, let&#39;s ride the bike!
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwyzeokt-imrv"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Wherever my love brings me, I&#39;ll always keep to the beat
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: Pinoy Retro Furryism: Consumer Products -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwyzmbw1-wa33" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>Pinoy Retro Furryism: Consumer Products</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              My second attempt to make poster like Pinoy Retro Furry-ism.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="Pinoy Retro Furryism: Consumer Products Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwyzmbw1-cmtj"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Renardo x Nokia
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwyzphqp-blbx"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Meowie x  Birch Tree
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwyzpzyg-smav"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Wuffnon x Clear Shampoo
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwyzq9y7-c0ux"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Boni x Cerelac
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: PINOY RETRO FURRYISM: 02 -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzpoerc-92tu" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>PINOY RETRO FURRYISM: 02</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              My second attempt to reach the surreal retro futurism.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="PINOY RETRO FURRYISM: 02 Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzpoerc-rrxa"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Just a parrot migrating
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzpqiqg-tsal"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - This cat is holding a floppy disk
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzpr4vk-lp0l"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - What is a fox doing beside the seashore?
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzprftc-2eei"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - A wolf among the garden
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzqhjvb-lh7o"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Reves
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwztaaii-o0uz"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Group Art 2
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzt9zsq-zn2y"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Group Art 1
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: PINOY RETRO FURRYISM: 01 -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzpwuyg-q111" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>PINOY RETRO FURRYISM: 01</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              My very first attempt! The artwork&#39;s titles are named after those instrumental songs that grasp the synthwave, ambient, and electronic style.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="PINOY RETRO FURRYISM: 01 Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzpwuyg-yehy"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Deplane - 1990
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzq7tbj-de8h"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Space Echo - A.L.L.I.S.O.N
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzq8vsn-orl5"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Ascension - New Arcades
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzqbbyg-q2b8"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - West Side View - Marvel 83
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzqgck7-s6o9"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Hello 2026!
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: Architectural Buildings (Fauvism) -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzs7u0b-vu9v" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>Architectural Buildings (Fauvism)</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              Maybe this is my transition from H. Araki&#39;s Fauvistic art style to my self-discovery retro-futurism.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="Architectural Buildings (Fauvism) Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzs7u0b-b38u"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - TESDA Bldg at Taguig
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzscpor-ziu4"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Marcelo Fernan Bridge at Cebu
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzsirqj-edld"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Natural Museum of Natural History Philippines
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzsmk16-3iwm"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - The Lacson Ruins, Talisay, Negros Occ
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: SOME ARTWORKS, HAHAHAHA -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzubuwy-jkxv" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>SOME ARTWORKS, HAHAHAHA</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              They are some artworks, including an art trade, and practice with other fursonas
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="SOME ARTWORKS, HAHAHAHA Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzubuwy-1u5g"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Boni with a car
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzufqht-x96l"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - A cat in the heat of the night
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzug5w1-16od"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Art trade with Morciver
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzujtuh-h3k6"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Feliz Navidad!
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzulm3l-8qqx"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Project Blitz
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzumci1-ojq1"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Zake01
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuna4h-3p1l"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Zake02
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: ANIMAL-WAL GROUP ART -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzuo69l-m2rk" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>ANIMAL-WAL GROUP ART</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              Practicing multiple fursonas in one canvas. IT&#39;S REALLY CHALLENGING!
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="ANIMAL-WAL GROUP ART Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzuo69l-g0ab"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - What we do in FALL?
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuoycx-nndo"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - MRT Shaw Boulevard
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuq4i9-6068"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - First Ever Group Art
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzur7dd-kylk"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Makati Skyline
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuymyp-r4vu"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Topless on the Beach
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: 2025 Commissions -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzursnc-ekuw" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>2025 Commissions</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              Commission orders I made 2025.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="2025 Commissions Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzursnc-lw0j"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - F*H* from Reddit 1
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuspmx-viww"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - F*H* from Reddit 2
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzutnrs-0mdf"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Gouhin
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzutz7t-bnmm"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Yuki 1
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuud94-5vtk"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Juanito 1
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuuqhc-gs1u"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Yuki 2
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuzfuw-yd5i"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Bluey
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzwnkyn-q83b"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Juanito 2
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: ANIMAL-WAL X SOFTDRINKS -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzuvkbs-0jpp" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>ANIMAL-WAL X SOFTDRINKS</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              Looking back compiling my artworks, I find the topic/ target theme weird, hahahahaha. Well, I&#39;m still learning.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="ANIMAL-WAL X SOFTDRINKS Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzuvkbs-81bk"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Renardo x Royal
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuxd34-tnjm"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Boni x Sprunk
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuxitt-3s15"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Meowie x Zesto
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzuxq7t-n8re"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Wuffnon x CocaCola
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-white/10" />
+
+      <!-- Collection Group: FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL -->
+      <div class="collection-group flex flex-col" data-collection-id="col-mwzuzy49-9tuf" data-locked="false">
+        <button
+          type="button"
+          class="collection-header-btn w-full flex items-center justify-between gap-2 text-left text-white hover:text-portfolio-orange font-bold uppercase text-base sm:text-lg tracking-tight leading-snug transition-colors duration-150 cursor-pointer"
+          aria-expanded="false"
+        >
+          <span>FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL</span>
+          <span class="collection-chevron text-portfolio-orange text-xs transition-transform duration-200">&#9656;</span>
+        </button>
+
+        <!-- Collection Details -->
+        <div class="collection-detail accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <p class="text-zinc-400 text-xs sm:text-sm leading-relaxed mt-2 mb-3">
+              My biggest risk, and where it all started. Around July 2025.
+            </p>
+          </div>
+        </div>
+
+        <!-- Sub Title Buttons -->
+        <div class="collection-sublist accordion-panel" aria-hidden="true">
+          <div class="accordion-inner">
+            <nav aria-label="FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL Sub Titles" class="flex flex-col gap-1.5 mt-2">
+              <button
+                type="button"
+                data-sub-id="sub-mwzuzy49-tbal"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - The Sunflower Cat
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzv0h4w-owqb"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Gumamela Fox
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzv0ng0-eved"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Orchid Wolf
+              </button>
+              <button
+                type="button"
+                data-sub-id="sub-mwzv0vl4-4blc"
+                class="gallery-menu-btn w-full text-left px-3 py-2 text-xs sm:text-sm font-medium bg-portfolio-black/60 hover:bg-portfolio-orange/20 text-zinc-200 hover:text-white border-l-2 border-transparent hover:border-portfolio-orange transition-colors duration-150 cursor-pointer"
+              >
+                - Parrot &#39;n Roses
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT SIDE PANE: Pinterest Masonry Display Area (83% Width on Desktop) -->
+    <section
+      aria-label="Gallery Display Pane"
+      class="w-full md:w-[83%] min-h-screen bg-portfolio-black p-6 sm:p-8 lg:p-10"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-white/10">
+        <div>
+          <span class="inline-block bg-portfolio-orange text-white text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 mb-1">
+            GALLERY SHOWCASE
+          </span>
+          <h1 id="active-filter-title" class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-white">
+            All Collections
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <!-- Desktop Column Selector (3 to 6 columns, default 5; mobile stays fixed at 3 columns) -->
+          <div
+            id="desktop-column-controls"
+            aria-label="Desktop Grid Column Count"
+            class="hidden md:flex items-center gap-1.5"
+          >
+            <span class="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mr-1">
+              Columns
+            </span>
+            <button
+              type="button"
+              data-cols="3"
+              aria-pressed="false"
+              class="col-count-btn w-8 h-8 text-xs font-bold bg-portfolio-charcoal hover:bg-portfolio-orange/20 text-zinc-300 hover:text-white border border-white/15 transition-colors duration-150 cursor-pointer"
+            >
+              3
+            </button>
+            <button
+              type="button"
+              data-cols="4"
+              aria-pressed="false"
+              class="col-count-btn w-8 h-8 text-xs font-bold bg-portfolio-charcoal hover:bg-portfolio-orange/20 text-zinc-300 hover:text-white border border-white/15 transition-colors duration-150 cursor-pointer"
+            >
+              4
+            </button>
+            <button
+              type="button"
+              data-cols="5"
+              aria-pressed="true"
+              class="col-count-btn w-8 h-8 text-xs font-bold bg-portfolio-orange text-white border border-white transition-colors duration-150 cursor-pointer"
+            >
+              5
+            </button>
+            <button
+              type="button"
+              data-cols="6"
+              aria-pressed="false"
+              class="col-count-btn w-8 h-8 text-xs font-bold bg-portfolio-charcoal hover:bg-portfolio-orange/20 text-zinc-300 hover:text-white border border-white/15 transition-colors duration-150 cursor-pointer"
+            >
+              6
+            </button>
+          </div>
+
+          <span id="active-filter-count" class="text-xs uppercase tracking-widest text-zinc-400">
+            Showing 56 Artworks
+          </span>
+        </div>
+      </div>
+
+      <div
+        id="pinterest-grid"
+        class="columns-3 md:columns-5 gap-2.5 sm:gap-4 md:gap-5 space-y-2.5 sm:space-y-4 md:space-y-5"
+      >
+        <!-- Art Furro / Saan Ka Pupunta? (Where are you going?) -->
+        <article
+          data-collection="col-1"
+          data-sub="col-1-sub-1"
+          style="height: 640px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/Saan%20Ka%20Pupunta%20low.jpg" alt="Saan Ka Pupunta? (Where are you going?)" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Art Furro
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Saan Ka Pupunta? (Where are you going?)</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 11.69 x 16.54 in • Acrylic on Water Color Paper • 300gsm Cold Press</p>
+          </div>
+        </article>
+
+        <!-- Art Furro / Mga Hayop sa Batangas (The Animals in Batangas) -->
+        <article
+          data-collection="col-1"
+          data-sub="sub-mwyz0rnz-25z0"
+          style="height: 320px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/lerenard_mgahayopsabatangas.jpg" alt="Mga Hayop sa Batangas (The Animals in Batangas)" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Art Furro
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Mga Hayop sa Batangas (The Animals in Batangas)</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">26 x 18 in • Acrylic • Illustration Board</p>
+          </div>
+        </article>
+
+        <!-- Art Furro / ANIMAL-WAL Portraits -->
+        <article
+          data-collection="col-1"
+          data-sub="sub-mwzuker5-4i2k"
+          style="height: 350px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/final2.jpg" alt="ANIMAL-WAL Portraits" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Art Furro
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">ANIMAL-WAL Portraits</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">12 x 12 in • Acrylic • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Art Furro / Ang Kambing at ang Daga -->
+        <article
+          data-collection="col-1"
+          data-sub="sub-mwzxlplj-w0iz"
+          style="height: 390px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/brightened.jpg" alt="Ang Kambing at ang Daga" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Art Furro
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Ang Kambing at ang Daga</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A4 8.27 x 11.69 in • Acrylic • Watercolor paper</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Baybayin / Lie with me, let&#39;s read some books! -->
+        <article
+          data-collection="col-2"
+          data-sub="col-2-sub-1"
+          style="height: 450px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://github.com/TechLeRenard/renardo-portfolio-assets/blob/main/Magbasa%20with%20Renardo.jpg?raw=true" alt="Lie with me, let&#39;s read some books!" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Baybayin
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Lie with me, let&#39;s read some books!</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">15 x 9.27 in • Acrylic • Illustration Board</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Baybayin / It wins the heart, when a music hits my voice! -->
+        <article
+          data-collection="col-2"
+          data-sub="col-2-sub-2"
+          style="height: 520px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://github.com/TechLeRenard/renardo-portfolio-assets/blob/main/Musika%20with%20Meowie.jpg?raw=true" alt="It wins the heart, when a music hits my voice!" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Baybayin
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">It wins the heart, when a music hits my voice!</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">15 x 9.27 in • Acrylic • Illustration Board</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Baybayin / A voyage to another planet, let&#39;s ride the bike! -->
+        <article
+          data-collection="col-2"
+          data-sub="sub-mwyzcb8c-wz4j"
+          style="height: 480px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://github.com/TechLeRenard/renardo-portfolio-assets/blob/main/Bisekleta%20with%20Wuffnon.jpg?raw=true" alt="A voyage to another planet, let&#39;s ride the bike!" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Baybayin
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">A voyage to another planet, let&#39;s ride the bike!</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">15 x 9.27 in • Acrylic • Illustration Board</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Baybayin / Wherever my love brings me, I&#39;ll always keep to the beat -->
+        <article
+          data-collection="col-2"
+          data-sub="sub-mwyzeokt-imrv"
+          style="height: 320px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://github.com/TechLeRenard/renardo-portfolio-assets/blob/main/Gitara%20with%20Boni.jpg?raw=true" alt="Wherever my love brings me, I&#39;ll always keep to the beat" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Baybayin
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Wherever my love brings me, I&#39;ll always keep to the beat</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">15 x 9.27 in • Acrylic • Illustration Board</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Consumer Products / Renardo x Nokia -->
+        <article
+          data-collection="col-mwyzmbw1-wa33"
+          data-sub="sub-mwyzmbw1-cmtj"
+          style="height: 370px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/renardoxnokia.jpg" alt="Renardo x Nokia" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Consumer Products
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Renardo x Nokia</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 11.69 x 16.54 in • Acrylic • Water Color Paper</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Consumer Products / Meowie x  Birch Tree -->
+        <article
+          data-collection="col-mwyzmbw1-wa33"
+          data-sub="sub-mwyzphqp-blbx"
+          style="height: 480px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/meowiexbt.jpg" alt="Meowie x  Birch Tree" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Consumer Products
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Meowie x  Birch Tree</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 11.69 x 16.54 in • Acrylic • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Consumer Products / Wuffnon x Clear Shampoo -->
+        <article
+          data-collection="col-mwyzmbw1-wa33"
+          data-sub="sub-mwyzpzyg-smav"
+          style="height: 480px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/wuff%20x%20clear.jpg" alt="Wuffnon x Clear Shampoo" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Consumer Products
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Wuffnon x Clear Shampoo</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 11.69 x 16.54 in • Acrylic • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Pinoy Retro Furryism: Consumer Products / Boni x Cerelac -->
+        <article
+          data-collection="col-mwyzmbw1-wa33"
+          data-sub="sub-mwyzq9y7-c0ux"
+          style="height: 320px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/refs/heads/main/boni%20x%20cerelac.jpg" alt="Boni x Cerelac" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Pinoy Retro Furryism: Consumer Products
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Boni x Cerelac</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 11.69 x 16.54 in • Acrylic • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / Just a parrot migrating -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwzpoerc-rrxa"
+          style="height: 380px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Boni%201st%20Retro%20try.jpg" alt="Just a parrot migrating" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Just a parrot migrating</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x 12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / This cat is holding a floppy disk -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwzpqiqg-tsal"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Meowie%201st%20Retro%20try.jpg" alt="This cat is holding a floppy disk" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">This cat is holding a floppy disk</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x 12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / What is a fox doing beside the seashore? -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwzpr4vk-lp0l"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Renardo%201st%20retro%20try.jpg" alt="What is a fox doing beside the seashore?" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">What is a fox doing beside the seashore?</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x 12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / A wolf among the garden -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwzprftc-2eei"
+          style="height: 680px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Wuffnon%201st%20retro%20try.jpg" alt="A wolf among the garden" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">A wolf among the garden</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x 12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / Reves -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwzqhjvb-lh7o"
+          style="height: 490px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Reves.jpg" alt="Reves" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Reves</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9x12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / Group Art 2 -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwztaaii-o0uz"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/cvr2.jpg" alt="Group Art 2" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Group Art 2</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 16.54 x 11.69 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 02 / Group Art 1 -->
+        <article
+          data-collection="col-mwzpoerc-92tu"
+          data-sub="sub-mwzt9zsq-zn2y"
+          style="height: 490px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/cvr1.jpg" alt="Group Art 1" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 02
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Group Art 1</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 16.54 x 11.69 in • Gouache, Spray Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 01 / Deplane - 1990 -->
+        <article
+          data-collection="col-mwzpwuyg-q111"
+          data-sub="sub-mwzpwuyg-yehy"
+          style="height: 380px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Renardo%20Retro.jpg" alt="Deplane - 1990" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 01
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Deplane - 1990</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 01 / Space Echo - A.L.L.I.S.O.N -->
+        <article
+          data-collection="col-mwzpwuyg-q111"
+          data-sub="sub-mwzq7tbj-de8h"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/wuffnon%20retro.jpg" alt="Space Echo - A.L.L.I.S.O.N" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 01
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Space Echo - A.L.L.I.S.O.N</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 01 / Ascension - New Arcades -->
+        <article
+          data-collection="col-mwzpwuyg-q111"
+          data-sub="sub-mwzq8vsn-orl5"
+          style="height: 450px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/boni1%20retro.png" alt="Ascension - New Arcades" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 01
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Ascension - New Arcades</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 01 / West Side View - Marvel 83 -->
+        <article
+          data-collection="col-mwzpwuyg-q111"
+          data-sub="sub-mwzqbbyg-q2b8"
+          style="height: 340px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/meowie%20retro.jpg" alt="West Side View - Marvel 83" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 01
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">West Side View - Marvel 83</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">9 x 12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- PINOY RETRO FURRYISM: 01 / Hello 2026! -->
+        <article
+          data-collection="col-mwzpwuyg-q111"
+          data-sub="sub-mwzqgck7-s6o9"
+          style="height: 680px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/HappyNewYear.jpg" alt="Hello 2026!" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            PINOY RETRO FURRYISM: 01
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Hello 2026!</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">Oslo 9 x12 in • Gouache • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Architectural Buildings (Fauvism) / TESDA Bldg at Taguig -->
+        <article
+          data-collection="col-mwzs7u0b-vu9v"
+          data-sub="sub-mwzs7u0b-b38u"
+          style="height: 330px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/bonixtesda%20art.jpg" alt="TESDA Bldg at Taguig" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Architectural Buildings (Fauvism)
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">TESDA Bldg at Taguig</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Architectural Buildings (Fauvism) / Marcelo Fernan Bridge at Cebu -->
+        <article
+          data-collection="col-mwzs7u0b-vu9v"
+          data-sub="sub-mwzscpor-ziu4"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Renardo%20x%20Lapu.jpg" alt="Marcelo Fernan Bridge at Cebu" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Architectural Buildings (Fauvism)
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Marcelo Fernan Bridge at Cebu</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Architectural Buildings (Fauvism) / Natural Museum of Natural History Philippines -->
+        <article
+          data-collection="col-mwzs7u0b-vu9v"
+          data-sub="sub-mwzsirqj-edld"
+          style="height: 390px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/MEOWIExNTNLHISTORYMUSEUM.jpg" alt="Natural Museum of Natural History Philippines" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Architectural Buildings (Fauvism)
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Natural Museum of Natural History Philippines</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- Architectural Buildings (Fauvism) / The Lacson Ruins, Talisay, Negros Occ -->
+        <article
+          data-collection="col-mwzs7u0b-vu9v"
+          data-sub="sub-mwzsmk16-3iwm"
+          style="height: 480px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/WuffnonXLapu.jpg" alt="The Lacson Ruins, Talisay, Negros Occ" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            Architectural Buildings (Fauvism)
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">The Lacson Ruins, Talisay, Negros Occ</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / Boni with a car -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzubuwy-1u5g"
+          style="height: 380px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Boni.jpg" alt="Boni with a car" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Boni with a car</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">12 × 16 in • Watercolor &amp; Ink • 300gsm Cold Press</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / A cat in the heat of the night -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzufqht-x96l"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/meowie%20tut.png" alt="A cat in the heat of the night" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">A cat in the heat of the night</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">11 × 14 in • Watercolor &amp; Ink • 300gsm Cold Press</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / Art trade with Morciver -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzug5w1-16od"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Morciver.jpg" alt="Art trade with Morciver" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Art trade with Morciver</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">11 × 14 in • Watercolor &amp; Ink • 300gsm Cold Press</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / Feliz Navidad! -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzujtuh-h3k6"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/kkkk.jpg" alt="Feliz Navidad!" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Feliz Navidad!</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">11 × 14 in • Watercolor &amp; Ink • 300gsm Cold Press</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / Project Blitz -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzulm3l-8qqx"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/PROJECT%20BLITZ.jpg" alt="Project Blitz" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Project Blitz</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / Zake01 -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzumci1-ojq1"
+          style="height: 580px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/ZAKE%201.jpg" alt="Zake01" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Zake01</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- SOME ARTWORKS, HAHAHAHA / Zake02 -->
+        <article
+          data-collection="col-mwzubuwy-jkxv"
+          data-sub="sub-mwzuna4h-3p1l"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/ZAKE%202.jpg" alt="Zake02" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            SOME ARTWORKS, HAHAHAHA
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Zake02</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL GROUP ART / What we do in FALL? -->
+        <article
+          data-collection="col-mwzuo69l-m2rk"
+          data-sub="sub-mwzuo69l-g0ab"
+          style="height: 200px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/4th%20GROUPIE%20AUTUMN.jpg" alt="What we do in FALL?" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL GROUP ART
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">What we do in FALL?</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">15 x 8 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL GROUP ART / MRT Shaw Boulevard -->
+        <article
+          data-collection="col-mwzuo69l-m2rk"
+          data-sub="sub-mwzuoycx-nndo"
+          style="height: 540px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/GROUPIE%205.jpg" alt="MRT Shaw Boulevard" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL GROUP ART
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">MRT Shaw Boulevard</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL GROUP ART / First Ever Group Art -->
+        <article
+          data-collection="col-mwzuo69l-m2rk"
+          data-sub="sub-mwzuq4i9-6068"
+          style="height: 530px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/1ST%20EVER%20GROUPIE%20POSTER.jpg" alt="First Ever Group Art" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL GROUP ART
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">First Ever Group Art</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL GROUP ART / Makati Skyline -->
+        <article
+          data-collection="col-mwzuo69l-m2rk"
+          data-sub="sub-mwzur7dd-kylk"
+          style="height: 200px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/3RD%20GROUPIE.jpg" alt="Makati Skyline" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL GROUP ART
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Makati Skyline</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">15 x 8 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL GROUP ART / Topless on the Beach -->
+        <article
+          data-collection="col-mwzuo69l-m2rk"
+          data-sub="sub-mwzuymyp-r4vu"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/2ND%20GROUPIE.jpg" alt="Topless on the Beach" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL GROUP ART
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Topless on the Beach</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / F*H* from Reddit 1 -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzursnc-lw0j"
+          style="height: 580px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/15_OUT.jpg" alt="F*H* from Reddit 1" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">F*H* from Reddit 1</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / F*H* from Reddit 2 -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzuspmx-viww"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/0024_LOW_OUT.jpg" alt="F*H* from Reddit 2" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">F*H* from Reddit 2</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / Gouhin -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzutnrs-0mdf"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/GOUHIN.jpg" alt="Gouhin" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Gouhin</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / Yuki 1 -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzutz7t-bnmm"
+          style="height: 640px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/YUKO%20X%20MISTA.jpg" alt="Yuki 1" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Yuki 1</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / Juanito 1 -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzuud94-5vtk"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/001%20COMMISSION%20JUANITO%201.jpg" alt="Juanito 1" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Juanito 1</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 • Gouache and Poster Paint • Watercolor paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / Yuki 2 -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzuuqhc-gs1u"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/0013_Out.jpg" alt="Yuki 2" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Yuki 2</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / Bluey -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzuzfuw-yd5i"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/Bluey%20Commision.png" alt="Bluey" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Bluey</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">A3 • Gouache, Acrylic paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- 2025 Commissions / Juanito 2 -->
+        <article
+          data-collection="col-mwzursnc-ekuw"
+          data-sub="sub-mwzwnkyn-q83b"
+          style="height: 580px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/0017_OUT.jpg" alt="Juanito 2" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            2025 Commissions
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Juanito 2</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL X SOFTDRINKS / Renardo x Royal -->
+        <article
+          data-collection="col-mwzuvkbs-0jpp"
+          data-sub="sub-mwzuvkbs-81bk"
+          style="height: 380px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/RENARDO%20X%20ROYAL.jpg" alt="Renardo x Royal" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL X SOFTDRINKS
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Renardo x Royal</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL X SOFTDRINKS / Boni x Sprunk -->
+        <article
+          data-collection="col-mwzuvkbs-0jpp"
+          data-sub="sub-mwzuxd34-tnjm"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/BONI%20X%20SPRUNK.jpg" alt="Boni x Sprunk" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL X SOFTDRINKS
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Boni x Sprunk</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL X SOFTDRINKS / Meowie x Zesto -->
+        <article
+          data-collection="col-mwzuvkbs-0jpp"
+          data-sub="sub-mwzuxitt-3s15"
+          style="height: 550px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/MEOWIE%20X%20ZESTO.jpg" alt="Meowie x Zesto" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL X SOFTDRINKS
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Meowie x Zesto</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- ANIMAL-WAL X SOFTDRINKS / Wuffnon x CocaCola -->
+        <article
+          data-collection="col-mwzuvkbs-0jpp"
+          data-sub="sub-mwzuxq7t-n8re"
+          style="height: 580px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/WUFFNON%20X%20COCA%20COLA.jpg" alt="Wuffnon x CocaCola" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            ANIMAL-WAL X SOFTDRINKS
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Wuffnon x CocaCola</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL / The Sunflower Cat -->
+        <article
+          data-collection="col-mwzuzy49-9tuf"
+          data-sub="sub-mwzuzy49-tbal"
+          style="height: 380px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/MEOWIE%20ANIMAL-WAL.jpg" alt="The Sunflower Cat" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">The Sunflower Cat</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL / Gumamela Fox -->
+        <article
+          data-collection="col-mwzuzy49-9tuf"
+          data-sub="sub-mwzv0h4w-owqb"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/RENARDO%20ANIMAL-WAL.jpg" alt="Gumamela Fox" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Gumamela Fox</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL / Orchid Wolf -->
+        <article
+          data-collection="col-mwzuzy49-9tuf"
+          data-sub="sub-mwzv0ng0-eved"
+          style="height: 360px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/WUFFNON%20ANIMAL-WAL.jpg" alt="Orchid Wolf" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Orchid Wolf</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+
+        <!-- FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL / Parrot &#39;n Roses -->
+        <article
+          data-collection="col-mwzuzy49-9tuf"
+          data-sub="sub-mwzv0vl4-4blc"
+          style="height: 580px;"
+          class="masonry-card group relative overflow-hidden w-full bg-zinc-800 border md:border-2 border-white/15 p-1.5 md:p-5 flex flex-col justify-between cursor-pointer"
+        >
+          <img src="https://raw.githubusercontent.com/TechLeRenard/renardo-portfolio-assets/main/BONI%20ANIMAL-WAL.jpg" alt="Parrot &#39;n Roses" class="absolute inset-0 w-full h-full object-cover object-center block" />
+          <span class="card-overlay-top relative z-10 max-w-full truncate w-fit bg-portfolio-black/85 text-white text-[8px] md:text-[11px] font-bold uppercase tracking-wider md:tracking-widest px-1.5 py-0.5 md:px-2.5 md:py-1">
+            FLOWERS - 1st Album of LeRENARD ft. ANIMAL-WAL
+          </span>
+          <div class="card-overlay-bottom relative z-10 bg-portfolio-black/90 p-1.5 md:p-3.5 border-l-2 md:border-l-4 border-white">
+            <h2 class="text-[10px] leading-tight md:text-base font-bold uppercase tracking-tight text-white line-clamp-2 md:line-clamp-none">Parrot &#39;n Roses</h2>
+            <p class="text-[8px] leading-tight md:text-xs text-zinc-300 mt-0.5 line-clamp-2 md:line-clamp-none">8 x 15 in • Gouache and Poster Paint • Watercolor Paper</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       FULL-ARTWORK LIGHTBOX OVERLAY (90% Height, 40% Black Backdrop, 15s Auto-Close)
+       ===================================================================== -->
+  <div
+    id="artwork-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-label="Full Artwork Viewer"
+    class="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4 cursor-pointer select-none"
+  >
+    <div
+      id="artwork-lightbox-stage"
+      class="relative max-w-[92vw] h-[90vh] flex items-center justify-center"
+    >
+      <img
+        id="lightbox-image"
+        src=""
+        alt=""
+        class="h-[90vh] w-auto max-w-[92vw] object-contain border-2 border-white/25 shadow-[0_30px_80px_rgba(0,0,0,0.85)] bg-portfolio-black block"
+      />
+      <div
+        id="lightbox-fallback-box"
+        class="hidden h-[90vh] aspect-[3/4] max-w-[92vw] border-2 border-white/25 shadow-[0_30px_80px_rgba(0,0,0,0.85)] p-8 flex-col justify-between"
+      >
+        <span
+          id="lightbox-fallback-collection"
+          class="w-fit bg-portfolio-black/80 text-white text-xs font-bold uppercase tracking-widest px-3 py-1"
+        ></span>
+        <div class="bg-portfolio-black/85 p-5 border-l-4 border-portfolio-orange">
+          <h2 id="lightbox-fallback-title" class="text-xl sm:text-2xl font-bold uppercase tracking-tight text-white"></h2>
+          <p id="lightbox-fallback-meta" class="text-xs sm:text-sm text-zinc-300 mt-1"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      // =====================================================================
+      // RESILIENT IMAGE LOADER (Auto-Normalizes GitHub URLs + Auto-Retries)
+      // =====================================================================
+      function toDirectRawUrl(url) {
+        if (!url || url.startsWith('data:') || url.includes('placehold.co')) return url;
+        return url
+          .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+          .replace('/blob/', '/')
+          .replace('/refs/heads/', '/')
+          .replace(/\?raw=true$/i, '');
+      }
+
+      function hardenGalleryImage(img, onReadyCallback, maxRetries = 4) {
+        if (!img) return;
+        const initialSrc = img.getAttribute('src');
+        if (!initialSrc || initialSrc.startsWith('data:')) return;
+
+        const cleanBaseUrl = toDirectRawUrl(initialSrc);
+        if (cleanBaseUrl !== initialSrc) {
+          img.src = cleanBaseUrl;
+        }
+
+        let attempt = 0;
+
+        img.addEventListener('load', () => {
+          img.style.opacity = '1';
+          if (typeof onReadyCallback === 'function') onReadyCallback();
+        });
+
+        img.addEventListener('error', () => {
+          if (attempt < maxRetries) {
+            attempt += 1;
+            const delayMs = attempt * 850;
+            const separator = cleanBaseUrl.includes('?') ? '&' : '?';
+            setTimeout(() => {
+              img.src = cleanBaseUrl + separator + 'retry=' + attempt + '_' + Date.now();
+            }, delayMs);
+          }
+        });
+
+        if (img.complete && img.naturalWidth > 0 && typeof onReadyCallback === 'function') {
+          onReadyCallback();
+        }
+      }
+
+      const menuPane = document.getElementById('gallery-menu-pane');
+      const collectionGroups = Array.from(document.querySelectorAll('.collection-group'));
+      const menuButtons = Array.from(document.querySelectorAll('.gallery-menu-btn'));
+      const masonryCards = Array.from(document.querySelectorAll('.masonry-card'));
+      const showAllBtn = document.getElementById('show-all-btn');
+      const filterTitleEl = document.getElementById('active-filter-title');
+      const filterCountEl = document.getElementById('active-filter-count');
+      const pinterestGrid = document.getElementById('pinterest-grid');
+      const colCountButtons = Array.from(document.querySelectorAll('.col-count-btn'));
+
+      // Detect each image's natural aspect ratio & harden loading with automatic retries
+      function syncMobileCardAspectRatio(card) {
+        const img = card.querySelector('img');
+        if (!img) return;
+
+        const applyRatio = () => {
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            card.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+            card.dataset.hasNaturalRatio = 'true';
+          }
+        };
+
+        hardenGalleryImage(img, applyRatio);
+      }
+
+      masonryCards.forEach((card) => syncMobileCardAspectRatio(card));
+
+      // Desktop Column Count Switcher (3 to 6 columns; mobile stays fixed at 3 columns)
+      const desktopColClassMap = {
+        '3': 'md:columns-3',
+        '4': 'md:columns-4',
+        '5': 'md:columns-5',
+        '6': 'md:columns-6',
+      };
+
+      colCountButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selectedCols = btn.dataset.cols;
+          if (!pinterestGrid || !desktopColClassMap[selectedCols]) return;
+
+          Object.values(desktopColClassMap).forEach((cls) => pinterestGrid.classList.remove(cls));
+          pinterestGrid.classList.add(desktopColClassMap[selectedCols]);
+
+          colCountButtons.forEach((item) => {
+            const isActive = item === btn;
+            item.setAttribute('aria-pressed', String(isActive));
+            item.classList.toggle('bg-portfolio-orange', isActive);
+            item.classList.toggle('text-white', isActive);
+            item.classList.toggle('border-white', isActive);
+            item.classList.toggle('bg-portfolio-charcoal', !isActive);
+            item.classList.toggle('hover:bg-portfolio-orange/20', !isActive);
+            item.classList.toggle('text-zinc-300', !isActive);
+            item.classList.toggle('hover:text-white', !isActive);
+            item.classList.toggle('border-white/15', !isActive);
+          });
+        });
+      });
+
+      // Full-Artwork Lightbox Elements
+      const lightbox = document.getElementById('artwork-lightbox');
+      const lightboxImage = document.getElementById('lightbox-image');
+      const lightboxFallbackBox = document.getElementById('lightbox-fallback-box');
+      const lightboxFallbackCollection = document.getElementById('lightbox-fallback-collection');
+      const lightboxFallbackTitle = document.getElementById('lightbox-fallback-title');
+      const lightboxFallbackMeta = document.getElementById('lightbox-fallback-meta');
+      let lightboxAutoCloseTimer = null;
+
+      function closeArtworkLightbox() {
+        if (!lightbox) return;
+        if (lightboxAutoCloseTimer) {
+          clearTimeout(lightboxAutoCloseTimer);
+          lightboxAutoCloseTimer = null;
+        }
+        lightbox.classList.remove('is-visible');
+        lightbox.setAttribute('aria-hidden', 'true');
+      }
+
+      function openArtworkLightbox(card) {
+        if (!lightbox || !card) return;
+        if (lightboxAutoCloseTimer) {
+          clearTimeout(lightboxAutoCloseTimer);
+          lightboxAutoCloseTimer = null;
+        }
+
+        const cardImg = card.querySelector('img');
+        const colText = card.querySelector('.card-overlay-top')?.textContent.trim() || '';
+        const titleText = card.querySelector('.card-overlay-bottom h2')?.textContent.trim() || '';
+        const metaText = card.querySelector('.card-overlay-bottom p')?.textContent.trim() || '';
+
+        if (cardImg && cardImg.getAttribute('src')) {
+          lightboxImage.src = cardImg.getAttribute('src');
+          lightboxImage.alt = titleText || cardImg.getAttribute('alt') || 'Artwork Preview';
+          lightboxImage.classList.remove('hidden');
+          lightboxFallbackBox.classList.add('hidden');
+          lightboxFallbackBox.classList.remove('flex');
+        } else {
+          lightboxImage.classList.add('hidden');
+          lightboxImage.removeAttribute('src');
+          const bgSwatch = Array.from(card.classList).find((cls) => /^bg-[a-z]+-\d{3}$/.test(cls)) || 'bg-zinc-800';
+          lightboxFallbackBox.className = 'h-[90vh] aspect-[3/4] max-w-[92vw] ' + bgSwatch + ' border-2 border-white/25 shadow-[0_30px_80px_rgba(0,0,0,0.85)] p-8 flex flex-col justify-between';
+          lightboxFallbackCollection.textContent = colText;
+          lightboxFallbackTitle.textContent = titleText;
+          lightboxFallbackMeta.textContent = metaText;
+        }
+
+        lightbox.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => {
+          lightbox.classList.add('is-visible');
+        });
+
+        // Automatically fade out over 0.5s after 15 seconds
+        lightboxAutoCloseTimer = setTimeout(() => {
+          closeArtworkLightbox();
+        }, 15000);
+      }
+
+      if (lightbox) {
+        // Clicking or tapping anywhere on the lightbox fades out (0.5s) and closes it
+        lightbox.addEventListener('click', () => {
+          closeArtworkLightbox();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox && lightbox.classList.contains('is-visible')) {
+          closeArtworkLightbox();
+        }
+      });
+
+      if (menuPane) {
+        menuPane.addEventListener('mouseenter', () => {
+          document.body.classList.add('menu-hover-active');
+        });
+        menuPane.addEventListener('mouseleave', () => {
+          document.body.classList.remove('menu-hover-active');
+        });
+      }
+
+      function renderCollectionState(group, isHovering = false) {
+        const isLocked = group.dataset.locked === 'true';
+        const headerBtn = group.querySelector('.collection-header-btn');
+        const chevron = group.querySelector('.collection-chevron');
+        const detail = group.querySelector('.collection-detail');
+        const sublist = group.querySelector('.collection-sublist');
+        const showSublist = isLocked || isHovering;
+
+        if (detail) {
+          detail.classList.toggle('is-open', isLocked);
+          detail.setAttribute('aria-hidden', String(!isLocked));
+        }
+        if (sublist) {
+          sublist.classList.toggle('is-open', showSublist);
+          sublist.setAttribute('aria-hidden', String(!showSublist));
+        }
+        if (headerBtn) {
+          headerBtn.setAttribute('aria-expanded', String(showSublist));
+          headerBtn.classList.toggle('text-portfolio-orange', isLocked);
+          headerBtn.classList.toggle('text-white', !isLocked);
+        }
+        if (chevron) {
+          chevron.style.transform = showSublist ? 'rotate(90deg)' : 'rotate(0deg)';
+        }
+      }
+
+      function setActiveSidebarButton(activeBtn) {
+        if (showAllBtn) {
+          const isAll = activeBtn === showAllBtn;
+          showAllBtn.classList.toggle('bg-portfolio-orange', isAll);
+          showAllBtn.classList.toggle('border-white', isAll);
+          showAllBtn.classList.toggle('bg-portfolio-black/60', !isAll);
+          showAllBtn.classList.toggle('border-transparent', !isAll);
+        }
+
+        menuButtons.forEach((item) => {
+          const isMatch = item === activeBtn;
+          item.classList.toggle('bg-portfolio-orange', isMatch);
+          item.classList.toggle('text-white', isMatch);
+          item.classList.toggle('border-white', isMatch);
+          item.classList.toggle('bg-portfolio-black/60', !isMatch);
+          item.classList.toggle('hover:bg-portfolio-orange/20', !isMatch);
+          item.classList.toggle('text-zinc-200', !isMatch);
+          item.classList.toggle('hover:text-white', !isMatch);
+          item.classList.toggle('border-transparent', !isMatch);
+          item.classList.toggle('hover:border-portfolio-orange', !isMatch);
+        });
+      }
+
+      function filterPinterestGrid({ collectionId = null, subId = null, label = 'All Collections' }) {
+        let visibleCount = 0;
+
+        masonryCards.forEach((card) => {
+          const matchesCollection = !collectionId || card.dataset.collection === collectionId;
+          const matchesSub = !subId || card.dataset.sub === subId;
+          const isVisible = matchesCollection && matchesSub;
+
+          card.classList.toggle('is-selected', Boolean(subId && card.dataset.sub === subId));
+
+          if (isVisible) {
+            card.classList.remove('hidden');
+            card.style.animation = 'none';
+            void card.offsetWidth;
+            card.style.animation = 'masonryCardIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) ' + (visibleCount * 75) + 'ms both';
+            visibleCount += 1;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        if (filterTitleEl) filterTitleEl.textContent = label;
+        if (filterCountEl) {
+          filterCountEl.textContent = 'Showing ' + visibleCount + ' ' + (visibleCount === 1 ? 'Artwork' : 'Artworks');
+        }
+      }
+
+      collectionGroups.forEach((group) => {
+        const headerBtn = group.querySelector('.collection-header-btn');
+        const colId = group.dataset.collectionId;
+        const colTitleText = headerBtn ? headerBtn.querySelector('span').textContent.trim() : 'Collection';
+
+        group.addEventListener('mouseenter', () => {
+          if (group.dataset.locked !== 'true') renderCollectionState(group, true);
+        });
+
+        group.addEventListener('mouseleave', () => {
+          if (group.dataset.locked !== 'true') renderCollectionState(group, false);
+        });
+
+        if (headerBtn) {
+          headerBtn.addEventListener('click', () => {
+            const willLock = group.dataset.locked !== 'true';
+            collectionGroups.forEach((otherGroup) => {
+              otherGroup.dataset.locked = otherGroup === group ? String(willLock) : 'false';
+              renderCollectionState(otherGroup, false);
+            });
+
+            if (willLock) {
+              setActiveSidebarButton(null);
+              filterPinterestGrid({ collectionId: colId, label: colTitleText });
+            } else {
+              setActiveSidebarButton(showAllBtn);
+              filterPinterestGrid({ label: 'All Collections' });
+            }
+          });
+        }
+      });
+
+      menuButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const parentGroup = btn.closest('.collection-group');
+          const subId = btn.dataset.subId;
+          const subLabel = btn.textContent.replace(/^-\s*/, '').trim();
+          const parentTitle = parentGroup
+            ? parentGroup.querySelector('.collection-header-btn span').textContent.trim()
+            : '';
+
+          collectionGroups.forEach((otherGroup) => {
+            otherGroup.dataset.locked = otherGroup === parentGroup ? 'true' : 'false';
+            renderCollectionState(otherGroup, false);
+          });
+
+          setActiveSidebarButton(btn);
+          filterPinterestGrid({
+            subId,
+            label: parentTitle ? parentTitle + ' — ' + subLabel : subLabel,
+          });
+        });
+      });
+
+      if (showAllBtn) {
+        showAllBtn.addEventListener('click', () => {
+          collectionGroups.forEach((group) => {
+            group.dataset.locked = 'false';
+            renderCollectionState(group, false);
+          });
+          setActiveSidebarButton(showAllBtn);
+          filterPinterestGrid({ label: 'All Collections' });
+        });
+      }
+
+      // Clicking any artwork card enlarges it to 90% viewport height in the lightbox
+      masonryCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          openArtworkLightbox(card);
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>
